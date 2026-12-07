@@ -5,6 +5,7 @@ import Inicio from './pages/Inicio.jsx'
 import Login from './pages/Login.jsx'
 import RecuperarSenha from './pages/RecuperarSenha.jsx'
 import { Alunos, Cursos, Disciplinas, Professores } from './pages/secretaria/Cadastros.jsx'
+import Cobrancas from './pages/secretaria/Cobrancas.jsx'
 import Curriculos from './pages/secretaria/Curriculos.jsx'
 import Periodos from './pages/secretaria/Periodos.jsx'
 import Matriculas from './pages/aluno/Matriculas.jsx'
@@ -34,6 +35,7 @@ export default function App() {
       <Route path="/secretaria/cursos" element={<Protegida perfil="SECRETARIA"><Cursos /></Protegida>} />
       <Route path="/secretaria/professores" element={<Protegida perfil="SECRETARIA"><Professores /></Protegida>} />
       <Route path="/secretaria/alunos" element={<Protegida perfil="SECRETARIA"><Alunos /></Protegida>} />
+      <Route path="/secretaria/cobrancas" element={<Protegida perfil="SECRETARIA"><Cobrancas /></Protegida>} />
 
       <Route path="/aluno/matriculas" element={<Protegida perfil="ALUNO"><Matriculas /></Protegida>} />
 

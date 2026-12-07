@@ -8,12 +8,14 @@ import br.pucminas.matriculas.model.Curriculo;
 import br.pucminas.matriculas.model.Disciplina;
 import br.pucminas.matriculas.model.Matricula;
 import br.pucminas.matriculas.model.PeriodoMatricula;
+import br.pucminas.matriculas.model.enums.MotivoCobranca;
 import br.pucminas.matriculas.model.enums.StatusDisciplina;
 import br.pucminas.matriculas.model.enums.StatusMatricula;
 import br.pucminas.matriculas.repository.DisciplinaRepository;
 import br.pucminas.matriculas.repository.MatriculaRepository;
 import br.pucminas.matriculas.repository.PeriodoMatriculaRepository;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
@@ -24,15 +26,18 @@ public class PeriodoMatriculaService {
     private final CurriculoService curriculoService;
     private final DisciplinaRepository disciplinaRepository;
     private final MatriculaRepository matriculaRepository;
+    private final SistemaCobrancas sistemaCobrancas;
 
     public PeriodoMatriculaService(PeriodoMatriculaRepository periodoRepository,
                                    CurriculoService curriculoService,
                                    DisciplinaRepository disciplinaRepository,
-                                   MatriculaRepository matriculaRepository) {
+                                   MatriculaRepository matriculaRepository,
+                                   SistemaCobrancas sistemaCobrancas) {
         this.periodoRepository = periodoRepository;
         this.curriculoService = curriculoService;
         this.disciplinaRepository = disciplinaRepository;
         this.matriculaRepository = matriculaRepository;
+        this.sistemaCobrancas = sistemaCobrancas;
     }
 
     public List<PeriodoMatricula> listar() {
@@ -63,12 +68,16 @@ public class PeriodoMatriculaService {
         return periodoRepository.save(new PeriodoMatricula(curriculo, dados.dataInicio(), dados.dataFim()));
     }
 
-    /** Encerra o período e define cada disciplina como ATIVA (>= 3 alunos) ou CANCELADA. */
+    /**
+     * Encerra o período e define cada disciplina como ATIVA (>= 3 alunos) ou CANCELADA.
+     * Os alunos das disciplinas canceladas têm a cobrança refeita (estorno) no sistema de cobranças.
+     */
     public List<DisciplinaOfertadaResponse> encerrar(String periodoId) {
         PeriodoMatricula periodo = buscarPorId(periodoId);
         if (periodo.isEncerrado()) {
             throw new RegraDeNegocioException("Este período já foi encerrado");
         }
+        List<Matricula> emDisciplinasCanceladas = new ArrayList<>();
         List<DisciplinaOfertadaResponse> resultado = periodo.getCurriculo().getDisciplinas().stream().map(disciplina -> {
             List<Matricula> matriculas = matriculaRepository.findByDisciplinaAndPeriodoAndStatus(disciplina, periodo, StatusMatricula.ATIVA);
             long matriculados = matriculas.size();
@@ -76,11 +85,25 @@ public class PeriodoMatriculaService {
             disciplinaRepository.save(disciplina);
             matriculas.forEach(m -> m.registrarSituacaoFinal(disciplina.getStatus()));
             matriculaRepository.saveAll(matriculas);
+            if (disciplina.getStatus() == StatusDisciplina.CANCELADA) {
+                emDisciplinasCanceladas.addAll(matriculas);
+            }
             return DisciplinaOfertadaResponse.de(disciplina, matriculados);
         }).toList();
         periodo.encerrar();
         periodoRepository.save(periodo);
+        emDisciplinasCanceladas.forEach(m -> notificarEstorno(m, periodo));
         return resultado;
+    }
+
+    /** O aluno deixa de pagar a disciplina cancelada: passa a ser cobrado só pelas que ficaram ativas. */
+    private void notificarEstorno(Matricula cancelada, PeriodoMatricula periodo) {
+        List<Matricula> cobradas = matriculaRepository
+                .findByAlunoAndPeriodoAndStatus(cancelada.getAluno(), periodo, StatusMatricula.ATIVA).stream()
+                .filter(m -> m.getSituacaoFinal() == StatusDisciplina.ATIVA)
+                .toList();
+        sistemaCobrancas.notificar(cancelada.getAluno(), periodo.getCurriculo().getSemestre(),
+                MotivoCobranca.DISCIPLINA_CANCELADA, cancelada.getDisciplina(), cobradas);
     }
 
     /** Período não encerrado atual (pode ainda não ter começado ou já ter passado da data de fim). */

@@ -11,6 +11,7 @@ const MENU = {
     ['/secretaria/cursos', 'Cursos'],
     ['/secretaria/professores', 'Professores'],
     ['/secretaria/alunos', 'Alunos'],
+    ['/secretaria/cobrancas', 'Cobranças'],
   ],
   ALUNO: [['/aluno/matriculas', 'Minhas matrículas']],
   PROFESSOR: [['/professor/disciplinas', 'Minhas disciplinas']],

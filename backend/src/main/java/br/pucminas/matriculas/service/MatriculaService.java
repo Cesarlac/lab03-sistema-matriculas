@@ -7,6 +7,7 @@ import br.pucminas.matriculas.model.Aluno;
 import br.pucminas.matriculas.model.Disciplina;
 import br.pucminas.matriculas.model.Matricula;
 import br.pucminas.matriculas.model.PeriodoMatricula;
+import br.pucminas.matriculas.model.enums.MotivoCobranca;
 import br.pucminas.matriculas.model.enums.StatusDisciplina;
 import br.pucminas.matriculas.model.enums.StatusMatricula;
 import br.pucminas.matriculas.model.enums.TipoMatricula;
@@ -71,7 +72,7 @@ public class MatriculaService {
             disciplina.setStatus(StatusDisciplina.LOTADA);
             disciplinaRepository.save(disciplina);
         }
-        notificarCobranca(aluno, periodo);
+        notificarCobranca(aluno, periodo, MotivoCobranca.MATRICULA, disciplina);
         return matricula;
     }
 
@@ -95,7 +96,7 @@ public class MatriculaService {
             disciplina.setStatus(StatusDisciplina.ABERTA);
             disciplinaRepository.save(disciplina);
         }
-        notificarCobranca(matricula.getAluno(), periodo);
+        notificarCobranca(matricula.getAluno(), periodo, MotivoCobranca.CANCELAMENTO, disciplina);
     }
 
     public List<Matricula> listarPorAluno(String alunoId) {
@@ -127,8 +128,9 @@ public class MatriculaService {
         return periodo;
     }
 
-    private void notificarCobranca(Aluno aluno, PeriodoMatricula periodo) {
+    /** Envia ao sistema de cobranças as disciplinas que o aluno deve pagar no semestre após a mudança. */
+    private void notificarCobranca(Aluno aluno, PeriodoMatricula periodo, MotivoCobranca motivo, Disciplina disciplina) {
         List<Matricula> ativas = matriculaRepository.findByAlunoAndPeriodoAndStatus(aluno, periodo, StatusMatricula.ATIVA);
-        sistemaCobrancas.notificarMatricula(aluno, periodo.getCurriculo().getSemestre(), ativas);
+        sistemaCobrancas.notificar(aluno, periodo.getCurriculo().getSemestre(), motivo, disciplina, ativas);
     }
 }

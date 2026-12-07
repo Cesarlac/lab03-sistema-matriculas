@@ -12,6 +12,7 @@ import br.pucminas.matriculas.dto.PeriodoResponse;
 import br.pucminas.matriculas.dto.ProfessorRequest;
 import br.pucminas.matriculas.model.Aluno;
 import br.pucminas.matriculas.model.Curso;
+import br.pucminas.matriculas.model.NotificacaoCobranca;
 import br.pucminas.matriculas.model.Professor;
 import br.pucminas.matriculas.service.AlunoService;
 import br.pucminas.matriculas.service.CurriculoService;
@@ -19,6 +20,7 @@ import br.pucminas.matriculas.service.CursoService;
 import br.pucminas.matriculas.service.DisciplinaService;
 import br.pucminas.matriculas.service.PeriodoMatriculaService;
 import br.pucminas.matriculas.service.ProfessorService;
+import br.pucminas.matriculas.service.SistemaCobrancas;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -35,16 +37,19 @@ public class SecretariaController {
     private final AlunoService alunoService;
     private final CurriculoService curriculoService;
     private final PeriodoMatriculaService periodoService;
+    private final SistemaCobrancas sistemaCobrancas;
 
     public SecretariaController(CursoService cursoService, DisciplinaService disciplinaService,
                                 ProfessorService professorService, AlunoService alunoService,
-                                CurriculoService curriculoService, PeriodoMatriculaService periodoService) {
+                                CurriculoService curriculoService, PeriodoMatriculaService periodoService,
+                                SistemaCobrancas sistemaCobrancas) {
         this.cursoService = cursoService;
         this.disciplinaService = disciplinaService;
         this.professorService = professorService;
         this.alunoService = alunoService;
         this.curriculoService = curriculoService;
         this.periodoService = periodoService;
+        this.sistemaCobrancas = sistemaCobrancas;
     }
 
     // ----- Cursos -----
@@ -150,5 +155,13 @@ public class SecretariaController {
     @PostMapping("/periodos/{id}/encerrar")
     public List<DisciplinaOfertadaResponse> encerrarPeriodo(@PathVariable String id) {
         return periodoService.encerrar(id);
+    }
+
+    // ----- Sistema de cobranças -----
+
+    /** Notificações enviadas ao sistema de cobranças (matrículas, cancelamentos e estornos). */
+    @GetMapping("/cobrancas")
+    public List<NotificacaoCobranca> listarCobrancas() {
+        return sistemaCobrancas.listarNotificacoes();
     }
 }

@@ -159,6 +159,7 @@ tr.apagada td { color: var(--apagado); }
 tr.apagada td strong { color: var(--apagado); }
 tr.selecionada td, tr.selecionada:hover td { background: rgba(167, 139, 250, 0.1); }
 small.dica { font-weight: 400; color: var(--apagado); }
+p.dica { max-width: 760px; margin: -0.5rem 0 1.25rem; color: var(--suave); font-size: 0.9rem; line-height: 1.55; }
 .col-acoes { text-align: right; white-space: nowrap; }
 .vazio { text-align: center; color: var(--apagado); padding: 1.5rem; }
 .cartao table { box-shadow: 0 0 0 1px var(--linha) inset; background: rgba(0, 0, 0, 0.15); margin-bottom: 0; }

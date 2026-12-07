@@ -22,12 +22,15 @@
   - [Diagrama de Classes](#diagrama-de-classes)
   - [Projeto Spring Boot](#projeto-spring-boot)
   - [Rotas da API](#rotas-da-api)
+  - [Regras do enunciado no código](#regras-do-enunciado-no-código)
 - [Autenticação](#-autenticação)
   - [Interface](#interface)
   - [Usuários de exemplo](#usuários-de-exemplo)
+  - [Dados de exemplo](#dados-de-exemplo)
 - [Como executar](#️-como-executar)
 - [Tecnologias Utilizadas](#-tecnologias-utilizadas)
 - [Arquitetura](#-arquitetura)
+  - [Modelo de dados no MongoDB](#modelo-de-dados-no-mongodb)
 - [Estrutura de Pastas](#-estrutura-de-pastas)
 - [Testes](#-testes)
 - [Documentações utilizadas](#-documentações-utilizadas)
@@ -44,7 +47,7 @@ O sistema informatiza o processo de matrículas de uma universidade:
 - A **secretaria** gera o currículo de cada semestre e mantém as informações de disciplinas, professores e alunos.
 - Os **alunos** podem se matricular em até 4 disciplinas obrigatórias e 2 optativas, ou cancelar matrículas, durante o período de matrículas.
 - Uma disciplina só fica ativa se tiver pelo menos 3 alunos matriculados, com limite de 60 alunos.
-- Após a matrícula, o **sistema de cobranças** é notificado.
+- Após a matrícula, o **sistema de cobranças** é notificado para cobrar o aluno pelas disciplinas do semestre.
 - Os **professores** consultam os alunos matriculados em cada disciplina.
 - Todos os usuários acessam o sistema com **login e senha**.
 
@@ -59,8 +62,9 @@ O sistema informatiza o processo de matrículas de uma universidade:
 - 📝 **Aluno:** matrícula em até **4 disciplinas obrigatórias** (1ª opção) e **2 optativas**, cancelamento durante o período e histórico por semestre.
 - 🚫 **Limite de 60 alunos:** ao atingir 60 matriculados, a disciplina fica **lotada** e as matrículas são encerradas.
 - ✅ **Encerramento do período:** disciplinas com **pelo menos 3 alunos** ficam **ativas**; as demais são **canceladas**.
-- 💳 **Sistema de cobranças:** notificado a cada matrícula ou cancelamento com as disciplinas do aluno no semestre (integração simulada).
+- 💳 **Sistema de cobranças:** notificado a cada matrícula ou cancelamento com as disciplinas e os créditos que o aluno deve pagar no semestre. Quando uma disciplina é cancelada no encerramento do período, os alunos dela recebem um **estorno**. As notificações ficam gravadas e a secretaria as consulta na tela **Cobranças** (integração simulada).
 - 👨‍🏫 **Professor:** consulta dos alunos matriculados em cada uma das suas disciplinas, por semestre.
+- 🧪 **Dados de exemplo:** na primeira execução o sistema já cria cursos, disciplinas, o currículo 2027/1 com período aberto e algumas matrículas, para demonstrar sem precisar cadastrar tudo.
 
 ---
 
@@ -207,11 +211,11 @@ O sistema informatiza o processo de matrículas de uma universidade:
 ### Diagrama de Classes
 
 <p align="center">
-  <img src="docs/diagrama-de-classes/diagrama-de-classes-v3.png" alt="Diagrama de Classes - Sistema de Matrículas" width="100%"/>
+  <img src="docs/diagrama-de-classes/diagrama-de-classes-v4.png" alt="Diagrama de Classes - Sistema de Matrículas" width="100%"/>
 </p>
 
 > [!NOTE]
-> Versão atual: **v3** ([PlantUML](docs/diagrama-de-classes/diagrama-de-classes-v3.puml)).
+> Versão atual: **v4** ([PlantUML](docs/diagrama-de-classes/diagrama-de-classes-v4.puml)).
 
 **Histórico de versões do diagrama de classes:**
 
@@ -220,6 +224,7 @@ O sistema informatiza o processo de matrículas de uma universidade:
 | [v1](docs/diagrama-de-classes/diagrama-de-classes-v1.png) | Modelo inicial: classes de domínio, enums e serviços com *stubs*. |
 | [v2](docs/diagrama-de-classes/diagrama-de-classes-v2.png) | Autenticação: `Usuario.autenticar` passa a receber o `PasswordEncoder` (BCrypt); `AutenticacaoService.login` retorna `LoginResponse` com o token; novos `TokenService`, `AutenticacaoController`, DTOs, `SecurityConfig` e `CargaInicialDeUsuarios`. |
 | [v3](docs/diagrama-de-classes/diagrama-de-classes-v3.png) | Protótipo: `Matricula` ganha `semestre` e `situacaoFinal` (resultado da disciplina no semestre, preservado no histórico) e `registrarSituacaoFinal`; `Curriculo.contemDisciplina`; serviços de cadastro (`CursoService`, `DisciplinaService`, `AlunoService`, `ProfessorService`) e controllers por perfil (`SecretariaController`, `AlunoController`, `ProfessorController`); `MatriculaService.cancelar` e `listarAlunosPorDisciplina` passam a receber o usuário logado. |
+| [v4](docs/diagrama-de-classes/diagrama-de-classes-v4.png) | Cobranças: `SistemaCobrancas.notificarMatricula` vira `notificar(aluno, semestre, motivo, disciplina, matriculasCobradas)` e ganha `listarNotificacoes`; novos `NotificacaoCobranca`, `MotivoCobranca` (matrícula, cancelamento e disciplina cancelada) e `NotificacaoCobrancaRepository`; `PeriodoMatriculaService` passa a notificar o estorno no encerramento; `SecretariaController.listarCobrancas`; `CargaDeDadosDeExemplo`. |
 
 ### Projeto Spring Boot
 
@@ -227,13 +232,13 @@ O back-end está em [`backend/`](backend/) (Java 25, Spring Boot 4.0.10, Maven, 
 
 | Pacote | Conteúdo |
 |--------|----------|
-| `model` | `Usuario` (abstrata), `Aluno`, `Professor`, `Secretaria`, `Curso`, `Disciplina`, `Curriculo`, `PeriodoMatricula`, `Matricula` |
-| `model.enums` | `Perfil`, `TipoMatricula`, `StatusMatricula`, `StatusDisciplina` |
+| `model` | `Usuario` (abstrata), `Aluno`, `Professor`, `Secretaria`, `Curso`, `Disciplina`, `Curriculo`, `PeriodoMatricula`, `Matricula`, `NotificacaoCobranca` |
+| `model.enums` | `Perfil`, `TipoMatricula`, `StatusMatricula`, `StatusDisciplina`, `MotivoCobranca` |
 | `repository` | Repositórios Spring Data MongoDB de cada coleção |
 | `service` | `AutenticacaoService`, `MatriculaService`, `PeriodoMatriculaService`, `CurriculoService`, serviços de cadastro e a interface `SistemaCobrancas` |
 | `controller` | `AutenticacaoController`, `SecretariaController`, `AlunoController` e `ProfessorController` (API REST) |
 | `dto` | Objetos de entrada e saída da API (a senha nunca é devolvida) |
-| `config` | `SecurityConfig` (JWT e permissões por perfil) e `CargaInicialDeUsuarios` |
+| `config` | `SecurityConfig` (JWT e permissões por perfil), `CargaInicialDeUsuarios` e `CargaDeDadosDeExemplo` |
 | `exception` | Exceções de negócio e `TratadorDeErros` (respostas 401, 404 e 422) |
 
 As regras de negócio ficam nas classes de domínio (`Aluno.podeMatricular`, `Disciplina.possuiVagas`, `Disciplina.definirSituacaoFinal`, `PeriodoMatricula.estaAberto`) e são orquestradas pelos serviços.
@@ -249,9 +254,42 @@ Todas as rotas (exceto o login) exigem o header `Authorization: Bearer <token>`.
 | Secretaria | `GET/POST /api/secretaria/curriculos` · `DELETE /api/secretaria/curriculos/{id}` | Currículos do semestre |
 | Secretaria | `GET/POST /api/secretaria/periodos` · `GET /api/secretaria/periodos/{id}/disciplinas` | Períodos de matrícula |
 | Secretaria | `POST /api/secretaria/periodos/{id}/encerrar` | Encerra o período e define disciplinas ativas/canceladas |
+| Secretaria | `GET /api/secretaria/cobrancas` | Notificações enviadas ao sistema de cobranças (mais recentes primeiro) |
 | Aluno | `GET /api/aluno/periodo` · `GET /api/aluno/disciplinas` | Período aberto e disciplinas oferecidas (com vagas) |
 | Aluno | `GET/POST /api/aluno/matriculas` · `DELETE /api/aluno/matriculas/{id}` | Minhas matrículas, matricular e cancelar |
 | Professor | `GET /api/professor/disciplinas` · `GET /api/professor/disciplinas/{id}/alunos` | Minhas disciplinas e alunos matriculados |
+
+**Exemplo com `curl`** (login como aluno e matrícula em uma disciplina):
+
+```bash
+# 1. Login: a resposta traz o token JWT
+curl -s -X POST http://localhost:8080/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"login": "lucas.martins", "senha": "<SENHA_INICIAL>"}'
+
+# 2. Disciplinas oferecidas no período aberto (copie o "id" de uma delas)
+curl -s http://localhost:8080/api/aluno/disciplinas -H "Authorization: Bearer <token>"
+
+# 3. Matrícula como obrigatória → 201; se alguma regra for violada → 422 com a mensagem
+curl -s -X POST http://localhost:8080/api/aluno/matriculas \
+  -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
+  -d '{"disciplinaId": "<id>", "tipo": "OBRIGATORIA"}'
+```
+
+### Regras do enunciado no código
+
+| Regra do enunciado | Onde está no código |
+|--------------------|---------------------|
+| Acesso com login e senha | `Usuario.autenticar` (BCrypt) · `AutenticacaoService.login` · `TokenService` · `SecurityConfig` (perfil por rota) |
+| Matrícula só durante o período de matrículas | `PeriodoMatricula.estaAberto` · `MatriculaService.matricular` e `cancelar` |
+| Disciplinas da matrícula vêm do currículo do semestre | `Curriculo.contemDisciplina` · `MatriculaService.matricular` |
+| Até 4 disciplinas obrigatórias (1ª opção) e 2 optativas | `Aluno.podeMatricular` (`MAX_OBRIGATORIAS`, `MAX_OPTATIVAS`) |
+| Máximo de 60 alunos; ao atingir, as matrículas são encerradas | `Disciplina.possuiVagas` (`MAX_ALUNOS`) · status `LOTADA` em `MatriculaService.matricular` |
+| Cancelar matrícula durante o período | `Matricula.cancelar` · `MatriculaService.cancelar` (a disciplina lotada volta a `ABERTA`) |
+| Disciplina só ocorre com pelo menos 3 alunos | `Disciplina.definirSituacaoFinal` (`MIN_ALUNOS`) · `PeriodoMatriculaService.encerrar` |
+| Notificar o sistema de cobranças após a matrícula | Interface `SistemaCobrancas` · `SistemaCobrancasSimulado` · `MatriculaService` (matrícula e cancelamento) · `PeriodoMatriculaService` (estorno) |
+| Professor consulta os alunos de cada disciplina | `MatriculaService.listarAlunosPorDisciplina` (só as disciplinas do próprio professor) |
+| Secretaria gera o currículo e mantém disciplinas, professores e alunos | `CurriculoService.gerar` · `CursoService`, `DisciplinaService`, `ProfessorService`, `AlunoService` |
 
 ---
 
@@ -312,14 +350,29 @@ Quando o banco está vazio, a aplicação cria usuários com **nomes fictícios*
 | Aluno | Pedro Alves (2026000003) | `pedro.alves` |
 | Aluno | Júlia Costa (2026000004) | `julia.costa` |
 
+#### Dados de exemplo
+
+Depois dos usuários, se ainda não houver cursos nem currículos, a classe `CargaDeDadosDeExemplo` monta um semestre pronto para a demonstração. As matrículas são feitas pelo próprio `MatriculaService`, então passam pelas mesmas regras de uma matrícula feita na tela e geram as notificações de cobrança.
+
+| O quê | Dados |
+|-------|-------|
+| Cursos | Engenharia de Software e Ciência da Computação |
+| Disciplinas | ES101 Algoritmos e Estruturas de Dados, ES103 Banco de Dados, ES105 Interação Humano-Computador e ES107 Gestão de Projetos (Helena Duarte) · ES102 Engenharia de Requisitos, ES104 Programação Modular, ES106 Computação em Nuvem e CC101 Inteligência Artificial (Marcos Vieira) |
+| Currículo | 2027/1, com as 8 disciplinas |
+| Período de matrículas | Aberto: de 2 dias antes até 14 dias depois da primeira execução |
+| Matrículas | **Ana:** 4 obrigatórias e 2 optativas (no limite) · **Pedro:** 3 obrigatórias e 1 optativa · **Júlia:** 2 obrigatórias e 1 optativa · **Lucas:** nenhuma, para matricular durante a demonstração |
+
+Com esses dados, só ES101 tem 3 alunos. Ao encerrar o período, ela fica **ativa** e as demais com matrículas são **canceladas**, gerando os estornos na tela **Cobranças**. Para não criar esses dados, use `DADOS_EXEMPLO=false` no `.env`.
+
 ### Configuração (arquivo `backend/.env`)
 
-Crie o arquivo `backend/.env` (ele **não** é enviado ao GitHub):
+Copie `backend/.env.example` para `backend/.env` e preencha os valores (o `.env` **não** é enviado ao GitHub):
 
 ```properties
 MONGODB_URI=mongodb+srv://<usuario>:<senha>@<cluster>.mongodb.net/sistema-matriculas?retryWrites=true&w=majority
 JWT_SECRET=<texto aleatório com pelo menos 32 caracteres>
 SENHA_INICIAL=<senha dos usuários iniciais>
+# DADOS_EXEMPLO=false   (opcional: não cria cursos, disciplinas e matrículas de exemplo)
 ```
 
 > [!TIP]
@@ -343,10 +396,12 @@ npm run dev
 Acesse **http://localhost:5173**, clique em **Entrar** e use um dos [usuários de exemplo](#usuários-de-exemplo) (senha definida em `SENHA_INICIAL`).
 
 **Roteiro de demonstração:**
-1. **Secretaria:** cadastre cursos, professores, alunos e disciplinas → gere o currículo do semestre → abra o período de matrículas.
-2. **Aluno:** matricule-se nas disciplinas (obrigatórias e optativas) e, se quiser, cancele alguma.
-3. **Professor:** veja os alunos matriculados nas suas disciplinas.
-4. **Secretaria:** encerre o período e veja quais disciplinas ficaram ativas (3 ou mais alunos) e quais foram canceladas.
+Com os [dados de exemplo](#dados-de-exemplo), o período 2027/1 já começa aberto:
+
+1. **Aluno (`lucas.martins`):** matricule-se em algumas disciplinas (obrigatórias e optativas) e cancele uma. Entre como `ana.ribeiro` para ver os limites de 4 obrigatórias e 2 optativas já atingidos.
+2. **Professor (`helena.duarte`):** veja os alunos matriculados nas suas disciplinas.
+3. **Secretaria:** em **Cobranças**, veja as notificações de cada matrícula e cancelamento. Em **Períodos de matrícula**, encerre o período: disciplinas com 3 ou mais alunos ficam ativas e as outras são canceladas, gerando os estornos em **Cobranças**.
+4. Para um novo semestre: cadastre cursos, professores, alunos e disciplinas → gere o currículo → abra o período.
 
 **Testes automatizados:** `cd backend && mvn test`
 
@@ -382,11 +437,11 @@ Acesse **http://localhost:5173**, clique em **Entrar** e use um dos [usuários d
 O sistema é um **monólito em camadas** com arquitetura **cliente-servidor**: o front-end em React roda no navegador e conversa com a API REST do Spring Boot por HTTP/JSON. O back-end é o único que acessa o banco de dados no MongoDB Atlas.
 
 <p align="center">
-  <img src="docs/arquitetura/arquitetura-v1.png" alt="Diagrama de arquitetura do Sistema de Matrículas" width="100%"/>
+  <img src="docs/arquitetura/arquitetura-v2.png" alt="Diagrama de arquitetura do Sistema de Matrículas" width="100%"/>
 </p>
 
 > [!NOTE]
-> Versão atual: **v1** ([PlantUML](docs/arquitetura/arquitetura-v1.puml)).
+> Versão atual: **v2** ([PlantUML](docs/arquitetura/arquitetura-v2.puml)). A [v1](docs/arquitetura/arquitetura-v1.png) não tinha a coleção de notificações de cobrança nem a carga de dados de exemplo.
 
 **Camadas do back-end** (cada uma só conversa com a de baixo):
 
@@ -402,17 +457,17 @@ O sistema é um **monólito em camadas** com arquitetura **cliente-servidor**: o
 
 - **Service Layer** e **Repository:** separam a lógica dos casos de uso do acesso a dados.
 - **DTO:** a API recebe e devolve objetos próprios (`*Request` e `*Response`), então as entidades e o *hash* da senha nunca são expostos.
-- **Inversão de dependência:** os serviços dependem da interface `SistemaCobrancas`. Hoje a implementação é `SistemaCobrancasSimulado`, que registra a cobrança no log; a integração real pode ser trocada sem mudar o `MatriculaService`.
+- **Inversão de dependência:** os serviços dependem da interface `SistemaCobrancas`. Hoje a implementação é `SistemaCobrancasSimulado`, que grava cada notificação na coleção `notificacoes_cobranca` e a registra no log; a integração real pode ser trocada sem mudar o `MatriculaService` nem o `PeriodoMatriculaService`.
 - **Tratamento centralizado de erros:** `TratadorDeErros` transforma as exceções em respostas HTTP (401, 404 e 422) com mensagem em português, exibida pelo front-end.
 
 **Fluxo de uma matrícula**, do clique do aluno até a notificação de cobrança:
 
 <p align="center">
-  <img src="docs/arquitetura/sequencia-matricula-v1.png" alt="Diagrama de sequência da matrícula" width="100%"/>
+  <img src="docs/arquitetura/sequencia-matricula-v2.png" alt="Diagrama de sequência da matrícula" width="100%"/>
 </p>
 
 > [!NOTE]
-> Diagrama de sequência **v1** ([PlantUML](docs/arquitetura/sequencia-matricula-v1.puml)).
+> Diagrama de sequência **v2** ([PlantUML](docs/arquitetura/sequencia-matricula-v2.puml)). Na [v1](docs/arquitetura/sequencia-matricula-v1.png) a notificação ainda se chamava `notificarMatricula` e não era gravada no banco.
 
 **Decisões e limitações:**
 
@@ -420,6 +475,21 @@ O sistema é um **monólito em camadas** com arquitetura **cliente-servidor**: o
 - **Concorrência:** `matricular` e `cancelar` são `synchronized`, então duas matrículas simultâneas não ultrapassam o limite de 60 alunos. Isso vale para **uma** instância do back-end; com várias instâncias seria preciso um controle no banco (transação ou contador atômico).
 - **Modelagem no MongoDB:** alunos, professores e a secretaria ficam na coleção `usuarios`, diferenciados pelo tipo. As referências entre documentos (`@DocumentReference`) são carregadas sob demanda, para evitar consultas desnecessárias.
 - **Sistema de cobranças simulado:** o enunciado trata esse sistema como externo, por isso ele aparece fora do back-end no diagrama.
+- **Cobrança como "foto" do semestre:** cada notificação leva a lista completa de disciplinas e créditos que o aluno deve pagar depois da mudança, e não só a diferença. Assim o sistema de cobranças não precisa somar notificações anteriores, e uma notificação perdida é corrigida pela seguinte.
+
+### Modelo de dados no MongoDB
+
+| Coleção | Documento | Referências |
+|---------|-----------|-------------|
+| `usuarios` | `Secretaria`, `Professor` e `Aluno` na mesma coleção, diferenciados pelo campo `_class` (`secretaria`, `professor`, `aluno`). `login` é único; `senha` guarda o *hash* BCrypt. | — |
+| `cursos` | `nome`, `creditos` | — |
+| `disciplinas` | `codigo`, `nome`, `creditos`, `status` (`ABERTA`, `LOTADA`, `ATIVA`, `CANCELADA`) | `curso` → `cursos` · `professor` → `usuarios` |
+| `curriculos` | `semestre` (ex.: `2027/1`) | `disciplinas` → lista de `disciplinas` |
+| `periodos_matricula` | `dataInicio`, `dataFim`, `encerrado` | `curriculo` → `curriculos` |
+| `matriculas` | `semestre`, `tipo`, `status`, `dataMatricula`, `situacaoFinal` | `aluno` → `usuarios` · `disciplina` → `disciplinas` · `periodo` → `periodos_matricula` |
+| `notificacoes_cobranca` | Aluno (id, nome e matrícula), `semestre`, `motivo`, disciplina alterada, `disciplinasCobradas`, `creditosCobrados`, `dataHora` | Sem referências: os dados ficam copiados, como em uma mensagem enviada a outro sistema |
+
+As referências usam `@DocumentReference` (guardam só o id do outro documento) e são carregadas sob demanda.
 
 ---
 
@@ -430,9 +500,10 @@ O sistema é um **monólito em camadas** com arquitetura **cliente-servidor**: o
 ├── backend/                          # 🖥️ API REST (Spring Boot)
 │   ├── pom.xml                       # Dependências e build (Maven)
 │   ├── .env                          # 🔒 Conexão do Atlas, chave do JWT e senha inicial (não versionado)
+│   ├── .env.example                  # Modelo do .env, sem valores reais
 │   └── src/
 │       ├── main/java/br/pucminas/matriculas/
-│       │   ├── config/               # Segurança (JWT, perfis) e usuários de exemplo
+│       │   ├── config/               # Segurança (JWT, perfis), usuários e dados de exemplo
 │       │   ├── controller/           # Rotas da API por perfil
 │       │   ├── dto/                  # Dados de entrada e saída da API
 │       │   ├── exception/            # Exceções de negócio e tratamento de erros
@@ -448,7 +519,7 @@ O sistema é um **monólito em camadas** com arquitetura **cliente-servidor**: o
 │       ├── assets/                   # Foto do campus e brasão da PUC Minas
 │       ├── components/               # Layout, cadastro genérico, tela de acesso, ícones
 │       ├── pages/                    # Página inicial, login e recuperar senha
-│       │   ├── secretaria/           # Períodos, currículos e cadastros
+│       │   ├── secretaria/           # Períodos, currículos, cadastros e cobranças
 │       │   ├── aluno/                # Minhas matrículas
 │       │   └── professor/            # Minhas disciplinas e alunos matriculados
 │       ├── api.js                    # Chamadas à API com o token JWT
@@ -458,7 +529,7 @@ O sistema é um **monólito em camadas** com arquitetura **cliente-servidor**: o
 ├── docs/                             # 📚 Documentação
 │   ├── arquitetura/                  # Diagramas de arquitetura e de sequência
 │   ├── casos-de-uso/                 # Diagrama de casos de uso
-│   ├── diagrama-de-classes/          # Diagrama de classes (v1, v2 e v3)
+│   ├── diagrama-de-classes/          # Diagrama de classes (v1 a v4)
 │   └── telas/                        # Capturas de tela usadas neste README
 ├── .gitignore
 └── README.md
@@ -475,12 +546,14 @@ cd backend
 mvn test
 ```
 
-*Ferramentas: JUnit 5 e Spring Boot Test.* São 9 testes:
+*Ferramentas: JUnit 5, Mockito, AssertJ e Spring Boot Test.* São 19 testes. Os testes de serviço usam repositórios simulados com o Mockito, então não precisam de banco de dados:
 
 | Classe | O que verifica |
 |--------|----------------|
 | `RegrasDoDominioTest` (5) | Limites de 4 obrigatórias e 2 optativas, limite de 60 alunos, mínimo de 3 alunos para a disciplina ficar ativa, período de matrículas aberto ou fechado e cancelamento de matrícula. |
 | `AutenticacaoServiceTest` (3) | Login com senha correta nos três perfis (gera o token), senha errada e usuário inexistente. |
+| `MatriculaServiceTest` (9) | Matrícula válida notifica a cobrança; recusa fora do período, fora do currículo, em duplicidade e acima de 4 obrigatórias / 2 optativas; o 60º aluno lota a disciplina e o 61º é recusado; cancelamento reabre a disciplina lotada e notifica a cobrança; aluno não cancela matrícula de outro; professor só vê os alunos das suas disciplinas. |
+| `PeriodoMatriculaServiceTest` (1) | Encerramento: disciplina com 3 alunos fica ativa, com menos é cancelada, e o aluno recebe o estorno sendo cobrado só pelas disciplinas ativas. |
 | `SistemaMatriculasApplicationTests` (1) | O contexto do Spring Boot sobe com todas as configurações. |
 
 ### Front-end
