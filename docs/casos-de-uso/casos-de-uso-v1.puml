@@ -1,0 +1,54 @@
+@startuml casos-de-uso-v1
+left to right direction
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+
+actor "Usuário" as Usuario
+actor "Aluno" as Aluno
+actor "Professor" as Professor
+actor "Secretaria" as Secretaria
+actor "Sistema de Cobranças" as Cobrancas <<sistema externo>>
+
+Aluno -up-|> Usuario
+Professor -up-|> Usuario
+Secretaria -up-|> Usuario
+
+rectangle "Sistema de Matrículas" {
+  usecase "Realizar Login" as UC01
+
+  usecase "Matricular-se em Disciplina" as UC02
+  usecase "Cancelar Matrícula" as UC03
+  usecase "Consultar Minhas Matrículas" as UC04
+  usecase "Notificar Sistema de Cobranças" as UC05
+
+  usecase "Consultar Alunos Matriculados\npor Disciplina" as UC06
+
+  usecase "Manter Cursos" as UC07
+  usecase "Manter Disciplinas" as UC08
+  usecase "Manter Professores" as UC09
+  usecase "Manter Alunos" as UC10
+  usecase "Gerar Currículo do Semestre" as UC11
+  usecase "Gerenciar Período de Matrículas" as UC12
+  usecase "Encerrar Período de Matrículas" as UC13
+  usecase "Ativar ou Cancelar Disciplinas\n(mínimo de 3 alunos)" as UC14
+}
+
+Usuario --> UC01
+
+Aluno --> UC02
+Aluno --> UC03
+Aluno --> UC04
+UC02 ..> UC05 : <<include>>
+UC05 --> Cobrancas
+
+Professor --> UC06
+
+Secretaria --> UC07
+Secretaria --> UC08
+Secretaria --> UC09
+Secretaria --> UC10
+Secretaria --> UC11
+Secretaria --> UC12
+UC13 ..> UC12 : <<extend>>
+UC13 ..> UC14 : <<include>>
+@enduml

@@ -44,6 +44,9 @@
 - [Links Úteis](#-links-úteis)
 - [Sobre o Projeto](#-sobre-o-projeto)
 - [Funcionalidades Principais](#-funcionalidades-principais)
+- [Modelo de Análise](#-modelo-de-análise)
+  - [Diagrama de Casos de Uso](#diagrama-de-casos-de-uso)
+- [Histórias de Usuário](#-histórias-de-usuário)
 - [Tecnologias Utilizadas](#-tecnologias-utilizadas)
 - [Arquitetura](#-arquitetura)
   - [Exemplos de diagramas](#exemplos-de-diagramas)
@@ -114,6 +117,144 @@ Liste as funcionalidades de forma clara e objetiva.
 - 🧵 **Logs e Monitoramento:** Registro detalhado de atividades e análise de desempenho.
 - 🔄 **Integração com APIs Externas:** Conexão com serviços de terceiros (pagamentos, mapas, autenticação, etc.).
 - 📨 **Sistema de Notificações:** Envio de alertas por e-mail, push ou notificações internas.
+
+---
+
+## 🧩 Modelo de Análise
+
+### Diagrama de Casos de Uso
+
+<p align="center">
+  <img src="docs/casos-de-uso/casos-de-uso-v1.png" alt="Diagrama de Casos de Uso - Sistema de Matrículas" width="900px"/>
+</p>
+
+> [!NOTE]
+> Código-fonte do diagrama (PlantUML): [`docs/casos-de-uso/casos-de-uso-v1.puml`](docs/casos-de-uso/casos-de-uso-v1.puml). Cada nova versão do diagrama é salva com um número novo (v1, v2, ...) para manter o histórico.
+
+**Atores:**
+
+| Ator | Descrição |
+|------|-----------|
+| **Usuário** | Generalização de todos os usuários que acessam o sistema com login e senha. |
+| **Aluno** | Matricula-se em disciplinas e cancela matrículas durante o período de matrículas. |
+| **Professor** | Consulta os alunos matriculados em cada uma das suas disciplinas. |
+| **Secretaria** | Mantém cursos, disciplinas, professores e alunos, gera o currículo do semestre e controla o período de matrículas. |
+| **Sistema de Cobranças** | Sistema externo notificado após a matrícula do aluno, para que ele seja cobrado pelas disciplinas do semestre. |
+
+**Casos de uso:**
+
+| ID | Caso de Uso | Ator(es) |
+|----|-------------|----------|
+| UC01 | Realizar Login | Usuário (Aluno, Professor, Secretaria) |
+| UC02 | Matricular-se em Disciplina | Aluno |
+| UC03 | Cancelar Matrícula | Aluno |
+| UC04 | Consultar Minhas Matrículas | Aluno |
+| UC05 | Notificar Sistema de Cobranças | Sistema de Cobranças |
+| UC06 | Consultar Alunos Matriculados por Disciplina | Professor |
+| UC07 | Manter Cursos | Secretaria |
+| UC08 | Manter Disciplinas | Secretaria |
+| UC09 | Manter Professores | Secretaria |
+| UC10 | Manter Alunos | Secretaria |
+| UC11 | Gerar Currículo do Semestre | Secretaria |
+| UC12 | Gerenciar Período de Matrículas | Secretaria |
+| UC13 | Encerrar Período de Matrículas | Secretaria |
+| UC14 | Ativar ou Cancelar Disciplinas | Secretaria |
+
+---
+
+## 📋 Histórias de Usuário
+
+### HU01 – Realizar login
+**Como** usuário do sistema (aluno, professor ou secretaria), **quero** entrar com meu usuário e senha **para** acessar as funcionalidades do meu perfil.
+
+**Critérios de aceitação:**
+- O sistema só permite acesso com usuário e senha válidos.
+- Com credenciais inválidas, o sistema mostra uma mensagem de erro e não libera o acesso.
+- Após o login, o usuário vê apenas as funcionalidades do seu perfil (aluno, professor ou secretaria).
+
+### HU02 – Matricular-se em disciplinas
+**Como** aluno, **quero** me matricular nas disciplinas do semestre **para** cursá-las no semestre seguinte.
+
+**Critérios de aceitação:**
+- A matrícula só é permitida durante um período de matrículas aberto.
+- O aluno pode escolher no máximo 4 disciplinas como 1ª opção (obrigatórias) e 2 alternativas (optativas).
+- Disciplinas que já atingiram 60 alunos matriculados não aceitam novas matrículas.
+- Após a matrícula, o sistema de cobranças é notificado (HU04).
+
+### HU03 – Cancelar matrícula
+**Como** aluno, **quero** cancelar uma matrícula feita anteriormente **para** ajustar minhas disciplinas do semestre.
+
+**Critérios de aceitação:**
+- O cancelamento só é permitido durante o período de matrículas.
+- Ao cancelar, a vaga volta a ficar disponível na disciplina.
+
+### HU04 – Notificar o sistema de cobranças
+**Como** universidade, **quero** que o sistema de cobranças seja notificado quando um aluno se matricula **para** que ele seja cobrado pelas disciplinas daquele semestre.
+
+**Critérios de aceitação:**
+- A notificação contém o aluno, o semestre e as disciplinas matriculadas.
+- Cancelamentos feitos durante o período de matrículas também atualizam a cobrança.
+
+### HU05 – Consultar minhas matrículas
+**Como** aluno, **quero** ver as disciplinas em que estou matriculado **para** conferir minhas escolhas do semestre.
+
+**Critérios de aceitação:**
+- A lista mostra cada disciplina, indicando se é obrigatória ou optativa.
+- Após o fim do período, a lista mostra se a disciplina ficou ativa ou foi cancelada.
+
+### HU06 – Consultar alunos matriculados
+**Como** professor, **quero** ver os alunos matriculados em cada disciplina que leciono **para** me organizar para as aulas.
+
+**Critérios de aceitação:**
+- O professor só vê as disciplinas sob sua responsabilidade.
+- A lista mostra os alunos matriculados em cada disciplina.
+
+### HU07 – Manter cursos
+**Como** secretaria, **quero** cadastrar, editar, consultar e remover cursos **para** manter a oferta da universidade atualizada.
+
+**Critérios de aceitação:**
+- Cada curso tem nome e número de créditos.
+- Um curso é composto por várias disciplinas.
+
+### HU08 – Manter disciplinas
+**Como** secretaria, **quero** cadastrar, editar, consultar e remover disciplinas **para** que elas possam ser oferecidas nos currículos.
+
+**Critérios de aceitação:**
+- Cada disciplina pertence a um curso e pode ter um professor responsável.
+- O limite de 60 alunos por disciplina é respeitado pelo sistema.
+
+### HU09 – Manter professores
+**Como** secretaria, **quero** cadastrar, editar, consultar e remover professores **para** associá-los às disciplinas.
+
+**Critérios de aceitação:**
+- Ao cadastrar um professor, é criado o seu acesso com usuário e senha.
+
+### HU10 – Manter alunos
+**Como** secretaria, **quero** cadastrar, editar, consultar e remover alunos **para** que eles possam se matricular.
+
+**Critérios de aceitação:**
+- Ao cadastrar um aluno, é criado o seu acesso com usuário e senha.
+
+### HU11 – Gerar currículo do semestre
+**Como** secretaria, **quero** gerar o currículo de cada semestre **para** definir quais disciplinas estarão disponíveis para matrícula.
+
+**Critérios de aceitação:**
+- O currículo indica o semestre e as disciplinas oferecidas.
+- Apenas as disciplinas do currículo aparecem para matrícula.
+
+### HU12 – Gerenciar período de matrículas
+**Como** secretaria, **quero** abrir o período de matrículas com data de início e fim **para** controlar quando os alunos podem se matricular ou cancelar matrículas.
+
+**Critérios de aceitação:**
+- Fora do período, as opções de matrícula e cancelamento ficam indisponíveis para o aluno.
+
+### HU13 – Encerrar período e definir disciplinas ativas
+**Como** secretaria, **quero** encerrar o período de matrículas **para** que o sistema defina quais disciplinas vão ocorrer no semestre seguinte.
+
+**Critérios de aceitação:**
+- Disciplinas com pelo menos 3 alunos matriculados ficam ativas.
+- Disciplinas com menos de 3 alunos matriculados são canceladas.
+- Após o encerramento, não são aceitas novas matrículas nem cancelamentos.
 
 ---
 
