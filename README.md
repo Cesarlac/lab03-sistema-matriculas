@@ -50,6 +50,7 @@
 - [Projeto Estrutural](#-projeto-estrutural)
   - [Diagrama de Classes](#diagrama-de-classes)
   - [Projeto Spring Boot](#projeto-spring-boot)
+- [Autenticação](#-autenticação)
 - [Tecnologias Utilizadas](#-tecnologias-utilizadas)
 - [Arquitetura](#-arquitetura)
   - [Exemplos de diagramas](#exemplos-de-diagramas)
@@ -266,11 +267,18 @@ Liste as funcionalidades de forma clara e objetiva.
 ### Diagrama de Classes
 
 <p align="center">
-  <img src="docs/diagrama-de-classes/diagrama-de-classes-v1.png" alt="Diagrama de Classes - Sistema de Matrículas" width="100%"/>
+  <img src="docs/diagrama-de-classes/diagrama-de-classes-v2.png" alt="Diagrama de Classes - Sistema de Matrículas" width="100%"/>
 </p>
 
 > [!NOTE]
-> Código-fonte do diagrama (PlantUML): [`docs/diagrama-de-classes/diagrama-de-classes-v1.puml`](docs/diagrama-de-classes/diagrama-de-classes-v1.puml).
+> Versão atual: **v2** ([PlantUML](docs/diagrama-de-classes/diagrama-de-classes-v2.puml)).
+
+**Histórico de versões do diagrama de classes:**
+
+| Versão | Alterações |
+|--------|------------|
+| [v1](docs/diagrama-de-classes/diagrama-de-classes-v1.png) | Modelo inicial: classes de domínio, enums e serviços com *stubs*. |
+| [v2](docs/diagrama-de-classes/diagrama-de-classes-v2.png) | Autenticação: `Usuario.autenticar` passa a receber o `PasswordEncoder` (BCrypt); `AutenticacaoService.login` retorna `LoginResponse` com o token; novos `TokenService`, `AutenticacaoController`, DTOs, `SecurityConfig` e `CargaInicialDeUsuarios`. |
 
 ### Projeto Spring Boot
 
@@ -284,6 +292,43 @@ O back-end está em [`backend/`](backend/) (Java 25, Spring Boot 4.0.10, Maven, 
 | `service` | `AutenticacaoService`, `MatriculaService`, `PeriodoMatriculaService`, `CurriculoService`, serviços de cadastro e a interface `SistemaCobrancas` |
 
 Os métodos ainda lançam `UnsupportedOperationException("Não implementado")` e serão implementados nas próximas etapas.
+
+---
+
+## 🔐 Autenticação
+
+Todos os usuários (alunos, professores e secretaria) acessam o sistema com **usuário e senha**.
+
+- As senhas são armazenadas no MongoDB Atlas como *hash* **BCrypt** (nunca em texto puro).
+- No login, `Usuario.autenticar` compara a senha informada com o *hash*. Se estiver correta, o back-end devolve um **token JWT** (válido por 8 horas) com o perfil do usuário.
+- As demais rotas da API exigem o header `Authorization: Bearer <token>`. Rotas de `/api/secretaria/**`, `/api/professor/**` e `/api/aluno/**` são restritas ao respectivo perfil.
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| `POST` | `/api/auth/login` | Recebe `{ "login", "senha" }` e retorna o token e os dados do usuário. Senha inválida → `401`. |
+| `GET` | `/api/auth/me` | Retorna os dados do usuário dono do token. Sem token → `401`. |
+
+Quando o banco está vazio, a aplicação cria um usuário de cada perfil (`secretaria`, `professor` e `aluno`) com a senha definida em `SENHA_INICIAL`.
+
+### Configuração (arquivo `backend/.env`)
+
+Crie o arquivo `backend/.env` (ele **não** é enviado ao GitHub):
+
+```properties
+MONGODB_URI=mongodb+srv://<usuario>:<senha>@<cluster>.mongodb.net/sistema-matriculas?retryWrites=true&w=majority
+JWT_SECRET=<texto aleatório com pelo menos 32 caracteres>
+SENHA_INICIAL=<senha dos usuários iniciais>
+```
+
+> [!TIP]
+> Se aparecer o erro `Failed looking up SRV record`, o DNS da rede não resolve endereços `mongodb+srv://`. Use a string no formato padrão (`mongodb://host1:27017,host2:27017,host3:27017/...?ssl=true&replicaSet=...&authSource=admin`), disponível no Atlas em *Connect → Drivers*, escolhendo uma versão antiga do driver.
+
+Para executar o back-end:
+
+```bash
+cd backend
+mvn spring-boot:run
+```
 
 ---
 

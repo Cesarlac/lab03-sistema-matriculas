@@ -4,6 +4,7 @@ import br.pucminas.matriculas.model.enums.Perfil;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** Classe base de todos os usuários do sistema. Todos acessam com login e senha. */
 @Document(collection = "usuarios")
@@ -25,9 +26,9 @@ public abstract class Usuario {
         this.senha = senha;
     }
 
-    /** Valida a senha informada no login. */
-    public boolean autenticar(String senhaInformada) {
-        throw new UnsupportedOperationException("Não implementado");
+    /** Valida a senha informada no login comparando com o hash (BCrypt) armazenado. */
+    public boolean autenticar(String senhaInformada, PasswordEncoder encoder) {
+        return senhaInformada != null && senha != null && encoder.matches(senhaInformada, senha);
     }
 
     public abstract Perfil getPerfil();
