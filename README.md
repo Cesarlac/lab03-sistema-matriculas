@@ -327,6 +327,21 @@ Todos os usuários (alunos, professores e secretaria) acessam o sistema com **us
 | `POST` | `/api/auth/login` | Recebe `{ "login", "senha" }` e retorna o token e os dados do usuário. Senha inválida → `401`. |
 | `GET` | `/api/auth/me` | Retorna os dados do usuário dono do token. Sem token → `401`. |
 
+### Interface de acesso
+
+O visual das telas de acesso foi trazido do projeto [SecureLoginPUC](https://github.com/Cesarlac/SecureLoginPUC): cartão translúcido (*glassmorphism*) sobre a foto do campus, brasão da PUC Minas e botões em degradê roxo. As cores roxas também foram aplicadas às páginas internas.
+
+| <img src="docs/telas/login.jpg" alt="Tela de login" width="400"/> | <img src="docs/telas/recuperar-senha.jpg" alt="Tela de recuperar senha" width="400"/> |
+|:---:|:---:|
+| Login | Recuperar senha |
+
+- **Login:** mensagem de erro para usuário ou senha inválidos e aviso "Você saiu do sistema" após o logout.
+- **Recuperar senha:** orienta o usuário a procurar a secretaria, que redefine a senha editando o cadastro do aluno ou professor.
+- **Sem cadastro público ("Cadastre-se"):** pelo enunciado, é a **secretaria** que mantém as informações de alunos e professores; uma tela aberta de cadastro permitiria que qualquer pessoa criasse uma conta no sistema.
+- **Cadastro de alunos e professores (secretaria):** campos **Senha** e **Confirmar senha**, com as validações "As senhas não coincidem" e "mínimo de 6 caracteres" (a regra de tamanho também é validada no back-end).
+
+<p align="center"><img src="docs/telas/cadastro-aluno.jpg" alt="Cadastro de aluno com validação de senha" width="700"/></p>
+
 Quando o banco está vazio, a aplicação cria um usuário de cada perfil (`secretaria`, `professor` e `aluno`) com a senha definida em `SENHA_INICIAL`.
 
 ### Configuração (arquivo `backend/.env`)

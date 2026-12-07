@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from 'react'
-import { api, lerSessao, salvarSessao } from './api.js'
+import { CHAVE_SAIU, api, lerSessao, salvarSessao } from './api.js'
 
 const AuthContext = createContext(null)
 
@@ -14,6 +14,7 @@ export function AuthProvider({ children }) {
   }
 
   function sair() {
+    sessionStorage.setItem(CHAVE_SAIU, '1')
     salvarSessao(null)
     setUsuario(null)
   }

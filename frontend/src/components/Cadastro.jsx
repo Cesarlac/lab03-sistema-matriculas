@@ -2,9 +2,25 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api.js'
 import Aviso from './Aviso.jsx'
 
+const SENHA_MINIMA = 6
+const confirmacaoDe = (nome) => `${nome}__confirmacao`
+
+/** Valida as senhas do formulário. Retorna a mensagem de erro ou null. */
+function validarSenhas(campos, form, editando) {
+  for (const campo of campos.filter((c) => c.tipo === 'password')) {
+    const senha = form[campo.nome] ?? ''
+    const confirmacao = form[confirmacaoDe(campo.nome)] ?? ''
+    if (editando && !senha && !confirmacao) continue
+    if (senha.length < SENHA_MINIMA) return `A senha deve ter pelo menos ${SENHA_MINIMA} caracteres.`
+    if (senha !== confirmacao) return 'As senhas não coincidem.'
+  }
+  return null
+}
+
 /**
  * Tela genérica de cadastro (listar, criar, editar e remover).
  * campos: [{ nome, rotulo, tipo: 'text'|'number'|'password'|'select', obrigatorio, opcoes: async () => [{valor, texto}] }]
+ *   Campos de senha ganham "Confirmar senha" e os requisitos mínimos.
  * colunas: [{ rotulo, valor: (item) => texto }]
  */
 export default function Cadastro({ titulo, recurso, campos, colunas, paraFormulario }) {
@@ -41,6 +57,11 @@ export default function Cadastro({ titulo, recurso, campos, colunas, paraFormula
   async function salvar(evento) {
     evento.preventDefault()
     setErro('')
+    const erroSenha = validarSenhas(campos, form, Boolean(editandoId))
+    if (erroSenha) {
+      setErro(erroSenha)
+      return
+    }
     try {
       const corpo = Object.fromEntries(
         campos.map((c) => [c.nome, c.tipo === 'number' ? Number(form[c.nome]) : form[c.nome]]),
@@ -80,7 +101,7 @@ export default function Cadastro({ titulo, recurso, campos, colunas, paraFormula
         <form className="cartao formulario" onSubmit={salvar}>
           <h3>{editandoId ? 'Editar' : 'Novo cadastro'}</h3>
           <div className="grade-campos">
-            {campos.map((campo) => (
+            {campos.flatMap((campo) => [
               <label key={campo.nome}>
                 {campo.rotulo}
                 {campo.tipo === 'select' ? (
@@ -96,8 +117,20 @@ export default function Cadastro({ titulo, recurso, campos, colunas, paraFormula
                     min={campo.tipo === 'number' ? 1 : undefined}
                     onChange={(e) => setForm({ ...form, [campo.nome]: e.target.value })} />
                 )}
-              </label>
-            ))}
+                {campo.tipo === 'password' && (
+                  <small className="dica">Mínimo de {SENHA_MINIMA} caracteres.</small>
+                )}
+              </label>,
+              campo.tipo === 'password' && (
+                <label key={confirmacaoDe(campo.nome)}>
+                  Confirmar senha
+                  <input type="password" value={form[confirmacaoDe(campo.nome)] ?? ''}
+                    required={!editandoId || Boolean(form[campo.nome])}
+                    placeholder={editandoId ? 'Repita a nova senha' : ''}
+                    onChange={(e) => setForm({ ...form, [confirmacaoDe(campo.nome)]: e.target.value })} />
+                </label>
+              ),
+            ])}
           </div>
           <div className="acoes">
             <button type="submit">Salvar</button>

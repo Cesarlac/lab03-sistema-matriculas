@@ -1,6 +1,8 @@
 // Chave exclusiva: outros projetos rodando em localhost:5173 compartilham o mesmo localStorage.
 const CHAVE_SESSAO = 'sistema-matriculas:sessao'
 const PERFIS = ['SECRETARIA', 'PROFESSOR', 'ALUNO']
+/** Marca que o usuário acabou de sair, para a tela de login avisar. */
+export const CHAVE_SAIU = 'sistema-matriculas:saiu'
 
 /** Lê a sessão salva. Dados inválidos (corrompidos ou de outro sistema) são descartados. */
 export function lerSessao() {

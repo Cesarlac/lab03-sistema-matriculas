@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../AuthContext.jsx'
+import logo from '../assets/logopuc.png'
 
 const MENU = {
   SECRETARIA: [
@@ -22,7 +23,10 @@ export default function Layout({ children }) {
   return (
     <div className="app">
       <header className="topo">
-        <div className="marca">Sistema de Matrículas</div>
+        <div className="marca">
+          <img src={logo} alt="" />
+          <span>Sistema de Matrículas</span>
+        </div>
         <nav>
           {MENU[usuario.perfil].map(([para, texto]) => (
             <NavLink key={para} to={para}>{texto}</NavLink>
