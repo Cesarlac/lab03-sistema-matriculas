@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './AuthContext.jsx'
 import Layout from './components/Layout.jsx'
+import Inicio from './pages/Inicio.jsx'
 import Login from './pages/Login.jsx'
 import RecuperarSenha from './pages/RecuperarSenha.jsx'
 import { Alunos, Cursos, Disciplinas, Professores } from './pages/secretaria/Cadastros.jsx'
@@ -8,12 +9,7 @@ import Curriculos from './pages/secretaria/Curriculos.jsx'
 import Periodos from './pages/secretaria/Periodos.jsx'
 import Matriculas from './pages/aluno/Matriculas.jsx'
 import MinhasDisciplinas from './pages/professor/MinhasDisciplinas.jsx'
-
-export const PAGINA_INICIAL = {
-  SECRETARIA: '/secretaria/periodos',
-  ALUNO: '/aluno/matriculas',
-  PROFESSOR: '/professor/disciplinas',
-}
+import { PAGINA_INICIAL } from './rotas.js'
 
 function Protegida({ perfil, children }) {
   const { usuario } = useAuth()
@@ -24,10 +20,11 @@ function Protegida({ perfil, children }) {
 
 export default function App() {
   const { usuario } = useAuth()
-  const inicio = usuario ? PAGINA_INICIAL[usuario.perfil] : '/login'
+  const inicio = usuario ? PAGINA_INICIAL[usuario.perfil] : '/'
 
   return (
     <Routes>
+      <Route path="/" element={<Inicio />} />
       <Route path="/login" element={usuario ? <Navigate to={inicio} replace /> : <Login />} />
       <Route path="/recuperar-senha" element={usuario ? <Navigate to={inicio} replace /> : <RecuperarSenha />} />
 

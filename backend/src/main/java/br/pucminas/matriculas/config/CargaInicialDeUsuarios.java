@@ -13,8 +13,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * Cria um usuário de cada perfil (secretaria, professor e aluno) quando o banco está vazio,
- * para permitir o primeiro login. A senha vem da variável SENHA_INICIAL do arquivo .env.
+ * Cria usuários de exemplo (com nomes fictícios) quando o banco está vazio, para permitir o
+ * primeiro login e a demonstração do sistema: a secretaria, dois professores e quatro alunos
+ * (quatro alunos permitem ver uma disciplina atingir o mínimo de 3 matriculados).
+ * A senha de todos vem da variável SENHA_INICIAL do arquivo .env.
  */
 @Component
 public class CargaInicialDeUsuarios implements CommandLineRunner {
@@ -41,8 +43,12 @@ public class CargaInicialDeUsuarios implements CommandLineRunner {
         String hash = passwordEncoder.encode(senhaInicial);
         usuarioRepository.saveAll(List.of(
                 new Secretaria("Secretaria Acadêmica", "secretaria", hash),
-                new Professor("Professor Exemplo", "professor", hash, "Engenharia de Software"),
-                new Aluno("Aluno Exemplo", "aluno", hash, "2026000001")));
-        log.info("Usuários iniciais criados: secretaria, professor e aluno.");
+                new Professor("Helena Duarte", "helena.duarte", hash, "Engenharia de Software"),
+                new Professor("Marcos Vieira", "marcos.vieira", hash, "Ciência da Computação"),
+                new Aluno("Lucas Martins", "lucas.martins", hash, "2026000001"),
+                new Aluno("Ana Ribeiro", "ana.ribeiro", hash, "2026000002"),
+                new Aluno("Pedro Alves", "pedro.alves", hash, "2026000003"),
+                new Aluno("Júlia Costa", "julia.costa", hash, "2026000004")));
+        log.info("Usuários iniciais criados: secretaria, 2 professores e 4 alunos.");
     }
 }

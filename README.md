@@ -327,13 +327,28 @@ Todos os usuários (alunos, professores e secretaria) acessam o sistema com **us
 | `POST` | `/api/auth/login` | Recebe `{ "login", "senha" }` e retorna o token e os dados do usuário. Senha inválida → `401`. |
 | `GET` | `/api/auth/me` | Retorna os dados do usuário dono do token. Sem token → `401`. |
 
-### Interface de acesso
+### Interface
 
-O visual das telas de acesso foi trazido do projeto [SecureLoginPUC](https://github.com/Cesarlac/SecureLoginPUC): cartão translúcido (*glassmorphism*) sobre a foto do campus, brasão da PUC Minas e botões em degradê roxo. As cores roxas também foram aplicadas às páginas internas.
+O visual do sistema combina dois projetos:
 
-| <img src="docs/telas/login.jpg" alt="Tela de login" width="400"/> | <img src="docs/telas/recuperar-senha.jpg" alt="Tela de recuperar senha" width="400"/> |
+- **[SecureLoginPUC](https://github.com/Cesarlac/SecureLoginPUC):** foto do campus, brasão da PUC Minas, cartão de login em vidro (*glassmorphism*) e o roxo usado como cor de destaque.
+- **[Summit Teams Template](https://kedhar-components.pages.dev/#summit-teams-template)** (licença MIT, de Kedhareswer Naidu): tema escuro, barra de navegação em pílula de vidro, botões arredondados e as animações com [GSAP](https://gsap.com/) da página inicial. Foram aproveitadas a estrutura e as animações; o conteúdo foi reescrito para o sistema de matrículas, e as seções sem relação com o trabalho (preços, depoimentos, lista de espera) ficaram de fora.
+
+**Página inicial (`/`)**, pública, apresenta o sistema antes do login:
+
+- **Topo:** a foto do campus se fecha numa moldura ao rolar a página e o título sobe palavra por palavra.
+- **Como funciona:** os 4 passos do semestre (gerar currículo → abrir período → matricular → encerrar) avançam sozinhos, cada um com uma prévia interativa.
+- **Perfis:** abas com a prévia das telas da secretaria, do aluno e do professor (clicáveis, com dados de exemplo).
+- **Regras:** os números 4, 2, 3 e 60 em cartões.
+- Respeita a preferência do sistema operacional por **menos movimento** (sem animações) e se adapta ao celular.
+
+| <img src="docs/telas/inicio.jpg" alt="Página inicial" width="400"/> | <img src="docs/telas/como-funciona.jpg" alt="Como funciona" width="400"/> |
 |:---:|:---:|
-| Login | Recuperar senha |
+| Página inicial | Como funciona |
+| <img src="docs/telas/perfis.jpg" alt="Prévia dos perfis" width="400"/> | <img src="docs/telas/login.jpg" alt="Tela de login" width="400"/> |
+| Prévia dos perfis | Login |
+| <img src="docs/telas/aluno-matriculas.jpg" alt="Matrículas do aluno" width="400"/> | <img src="docs/telas/secretaria-periodo.jpg" alt="Período de matrículas na secretaria" width="400"/> |
+| Matrículas do aluno | Período de matrículas (secretaria) |
 
 - **Login:** mensagem de erro para usuário ou senha inválidos e aviso "Você saiu do sistema" após o logout.
 - **Recuperar senha:** orienta o usuário a procurar a secretaria, que redefine a senha editando o cadastro do aluno ou professor.
@@ -342,7 +357,19 @@ O visual das telas de acesso foi trazido do projeto [SecureLoginPUC](https://git
 
 <p align="center"><img src="docs/telas/cadastro-aluno.jpg" alt="Cadastro de aluno com validação de senha" width="700"/></p>
 
-Quando o banco está vazio, a aplicação cria um usuário de cada perfil (`secretaria`, `professor` e `aluno`) com a senha definida em `SENHA_INICIAL`.
+#### Usuários de exemplo
+
+Quando o banco está vazio, a aplicação cria usuários com **nomes fictícios**, todos com a senha definida em `SENHA_INICIAL`. São quatro alunos para que seja possível ver uma disciplina atingir o mínimo de 3 matriculados.
+
+| Perfil | Nome | Usuário |
+|--------|------|---------|
+| Secretaria | Secretaria Acadêmica | `secretaria` |
+| Professor | Helena Duarte (Engenharia de Software) | `helena.duarte` |
+| Professor | Marcos Vieira (Ciência da Computação) | `marcos.vieira` |
+| Aluno | Lucas Martins (2026000001) | `lucas.martins` |
+| Aluno | Ana Ribeiro (2026000002) | `ana.ribeiro` |
+| Aluno | Pedro Alves (2026000003) | `pedro.alves` |
+| Aluno | Júlia Costa (2026000004) | `julia.costa` |
 
 ### Configuração (arquivo `backend/.env`)
 
@@ -372,7 +399,7 @@ npm install
 npm run dev
 ```
 
-Acesse **http://localhost:5173** e entre com `secretaria`, `professor` ou `aluno` (senha definida em `SENHA_INICIAL`).
+Acesse **http://localhost:5173**, clique em **Entrar** e use um dos [usuários de exemplo](#usuários-de-exemplo) (senha definida em `SENHA_INICIAL`).
 
 **Roteiro de demonstração:**
 1. **Secretaria:** cadastre cursos, professores, alunos e disciplinas → gere o currículo do semestre → abra o período de matrículas.

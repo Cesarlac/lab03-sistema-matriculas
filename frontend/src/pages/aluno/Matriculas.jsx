@@ -75,8 +75,12 @@ export default function Matriculas() {
       {periodo && (
         <>
           <div className="contadores">
-            <div className="contador"><span>{contar('OBRIGATORIA')} / {MAX.OBRIGATORIA}</span>Obrigatórias (1ª opção)</div>
-            <div className="contador"><span>{contar('OPTATIVA')} / {MAX.OPTATIVA}</span>Optativas (alternativas)</div>
+            {[['OBRIGATORIA', 'Obrigatórias (1ª opção)'], ['OPTATIVA', 'Optativas (alternativas)']].map(([tipo, texto]) => (
+              <div key={tipo} className="contador">
+                <span>{contar(tipo)} / {MAX[tipo]}</span>{texto}
+                <i className="barra"><i style={{ width: `${(contar(tipo) / MAX[tipo]) * 100}%` }} /></i>
+              </div>
+            ))}
           </div>
 
           <h3>Disciplinas oferecidas</h3>
