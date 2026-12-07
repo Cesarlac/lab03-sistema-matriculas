@@ -1,0 +1,151 @@
+@startuml diagrama-de-classes-v1
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+package "model" {
+  abstract class Usuario {
+    - id : String
+    - nome : String
+    - login : String
+    - senha : String
+    + autenticar(senhaInformada : String) : boolean
+    + {abstract} getPerfil() : Perfil
+  }
+
+  class Aluno {
+    + {static} MAX_OBRIGATORIAS : int = 4
+    + {static} MAX_OPTATIVAS : int = 2
+    - matricula : String
+    + podeMatricular(tipo : TipoMatricula, quantidadeAtualDoTipo : long) : boolean
+    + getPerfil() : Perfil
+  }
+
+  class Professor {
+    - departamento : String
+    + getPerfil() : Perfil
+  }
+
+  class Secretaria {
+    + getPerfil() : Perfil
+  }
+
+  class Curso {
+    - id : String
+    - nome : String
+    - creditos : int
+  }
+
+  class Disciplina {
+    + {static} MIN_ALUNOS : int = 3
+    + {static} MAX_ALUNOS : int = 60
+    - id : String
+    - codigo : String
+    - nome : String
+    - creditos : int
+    - status : StatusDisciplina
+    + possuiVagas(quantidadeMatriculados : long) : boolean
+    + definirSituacaoFinal(quantidadeMatriculados : long) : void
+  }
+
+  class Curriculo {
+    - id : String
+    - semestre : String
+    + adicionarDisciplina(disciplina : Disciplina) : void
+    + removerDisciplina(disciplina : Disciplina) : void
+  }
+
+  class PeriodoMatricula {
+    - id : String
+    - dataInicio : LocalDateTime
+    - dataFim : LocalDateTime
+    - encerrado : boolean
+    + estaAberto(momento : LocalDateTime) : boolean
+    + encerrar() : void
+  }
+
+  class Matricula {
+    - id : String
+    - tipo : TipoMatricula
+    - status : StatusMatricula
+    - dataMatricula : LocalDateTime
+    + cancelar() : void
+  }
+
+  enum Perfil {
+    ALUNO
+    PROFESSOR
+    SECRETARIA
+  }
+
+  enum TipoMatricula {
+    OBRIGATORIA
+    OPTATIVA
+  }
+
+  enum StatusMatricula {
+    ATIVA
+    CANCELADA
+  }
+
+  enum StatusDisciplina {
+    ABERTA
+    LOTADA
+    ATIVA
+    CANCELADA
+  }
+}
+
+package "service" {
+  class AutenticacaoService {
+    + login(login : String, senha : String) : Usuario
+  }
+
+  class MatriculaService {
+    + matricular(alunoId : String, disciplinaId : String, tipo : TipoMatricula) : Matricula
+    + cancelar(matriculaId : String) : void
+    + listarPorAluno(alunoId : String) : List<Matricula>
+    + listarAlunosPorDisciplina(disciplinaId : String) : List<Aluno>
+  }
+
+  class PeriodoMatriculaService {
+    + abrir(curriculoId : String, dataInicio : LocalDateTime, dataFim : LocalDateTime) : PeriodoMatricula
+    + encerrar(periodoId : String) : PeriodoMatricula
+    + buscarPeriodoAberto() : PeriodoMatricula
+  }
+
+  class CurriculoService {
+    + gerar(semestre : String, disciplinaIds : List<String>) : Curriculo
+    + buscarPorSemestre(semestre : String) : Curriculo
+  }
+
+  interface SistemaCobrancas <<sistema externo>> {
+    + notificarMatricula(aluno : Aluno, semestre : String, matriculas : List<Matricula>) : void
+  }
+
+  class SistemaCobrancasSimulado
+}
+
+Usuario <|-- Aluno
+Usuario <|-- Professor
+Usuario <|-- Secretaria
+Usuario ..> Perfil
+
+Curso "1" <-- "*" Disciplina : pertence a
+Disciplina "*" --> "0..1" Professor : lecionada por
+Disciplina --> StatusDisciplina
+Curriculo "*" o-- "*" Disciplina : oferece
+PeriodoMatricula "*" --> "1" Curriculo : refere-se a
+Matricula "*" --> "1" Aluno
+Matricula "*" --> "1" Disciplina
+Matricula "*" --> "1" PeriodoMatricula
+Matricula --> TipoMatricula
+Matricula --> StatusMatricula
+
+SistemaCobrancas <|.. SistemaCobrancasSimulado
+MatriculaService --> SistemaCobrancas : notifica
+MatriculaService ..> Matricula
+PeriodoMatriculaService ..> PeriodoMatricula
+CurriculoService ..> Curriculo
+AutenticacaoService ..> Usuario
+@enduml

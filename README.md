@@ -47,6 +47,9 @@
 - [Modelo de Análise](#-modelo-de-análise)
   - [Diagrama de Casos de Uso](#diagrama-de-casos-de-uso)
 - [Histórias de Usuário](#-histórias-de-usuário)
+- [Projeto Estrutural](#-projeto-estrutural)
+  - [Diagrama de Classes](#diagrama-de-classes)
+  - [Projeto Spring Boot](#projeto-spring-boot)
 - [Tecnologias Utilizadas](#-tecnologias-utilizadas)
 - [Arquitetura](#-arquitetura)
   - [Exemplos de diagramas](#exemplos-de-diagramas)
@@ -255,6 +258,32 @@ Liste as funcionalidades de forma clara e objetiva.
 - Disciplinas com pelo menos 3 alunos matriculados ficam ativas.
 - Disciplinas com menos de 3 alunos matriculados são canceladas.
 - Após o encerramento, não são aceitas novas matrículas nem cancelamentos.
+
+---
+
+## 🧱 Projeto Estrutural
+
+### Diagrama de Classes
+
+<p align="center">
+  <img src="docs/diagrama-de-classes/diagrama-de-classes-v1.png" alt="Diagrama de Classes - Sistema de Matrículas" width="100%"/>
+</p>
+
+> [!NOTE]
+> Código-fonte do diagrama (PlantUML): [`docs/diagrama-de-classes/diagrama-de-classes-v1.puml`](docs/diagrama-de-classes/diagrama-de-classes-v1.puml).
+
+### Projeto Spring Boot
+
+O back-end está em [`backend/`](backend/) (Java 25, Spring Boot 4.0.10, Maven, Spring Data MongoDB). Ele contém as classes, os atributos e os *stubs* dos métodos do diagrama:
+
+| Pacote | Conteúdo |
+|--------|----------|
+| `model` | `Usuario` (abstrata), `Aluno`, `Professor`, `Secretaria`, `Curso`, `Disciplina`, `Curriculo`, `PeriodoMatricula`, `Matricula` |
+| `model.enums` | `Perfil`, `TipoMatricula`, `StatusMatricula`, `StatusDisciplina` |
+| `repository` | Repositórios Spring Data MongoDB de cada coleção |
+| `service` | `AutenticacaoService`, `MatriculaService`, `PeriodoMatriculaService`, `CurriculoService`, serviços de cadastro e a interface `SistemaCobrancas` |
+
+Os métodos ainda lançam `UnsupportedOperationException("Não implementado")` e serão implementados nas próximas etapas.
 
 ---
 
