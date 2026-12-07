@@ -25,11 +25,18 @@ public class Curriculo {
     }
 
     public void adicionarDisciplina(Disciplina disciplina) {
-        throw new UnsupportedOperationException("Não implementado");
+        boolean jaExiste = disciplinas.stream().anyMatch(d -> d.getId().equals(disciplina.getId()));
+        if (!jaExiste) {
+            disciplinas.add(disciplina);
+        }
     }
 
     public void removerDisciplina(Disciplina disciplina) {
-        throw new UnsupportedOperationException("Não implementado");
+        disciplinas.removeIf(d -> d.getId().equals(disciplina.getId()));
+    }
+
+    public boolean contemDisciplina(String disciplinaId) {
+        return disciplinas.stream().anyMatch(d -> d.getId().equals(disciplinaId));
     }
 
     public String getId() { return id; }

@@ -1,5 +1,6 @@
 package br.pucminas.matriculas.model;
 
+import br.pucminas.matriculas.model.enums.StatusDisciplina;
 import br.pucminas.matriculas.model.enums.StatusMatricula;
 import br.pucminas.matriculas.model.enums.TipoMatricula;
 import java.time.LocalDateTime;
@@ -19,9 +20,13 @@ public class Matricula {
     private Disciplina disciplina;
     @DocumentReference(lazy = true)
     private PeriodoMatricula periodo;
+    /** Semestre do currículo (ex.: "2027/1"), guardado para consulta rápida do histórico. */
+    private String semestre;
     private TipoMatricula tipo;
     private StatusMatricula status = StatusMatricula.ATIVA;
     private LocalDateTime dataMatricula;
+    /** Situação da disciplina ao final do período (ATIVA ou CANCELADA). Fica vazia enquanto o período não é encerrado. */
+    private StatusDisciplina situacaoFinal;
 
     public Matricula() {
     }
@@ -30,12 +35,18 @@ public class Matricula {
         this.aluno = aluno;
         this.disciplina = disciplina;
         this.periodo = periodo;
+        this.semestre = periodo.getCurriculo().getSemestre();
         this.tipo = tipo;
         this.dataMatricula = LocalDateTime.now();
     }
 
     public void cancelar() {
-        throw new UnsupportedOperationException("Não implementado");
+        this.status = StatusMatricula.CANCELADA;
+    }
+
+    /** Registra o resultado do período de matrículas para esta matrícula. */
+    public void registrarSituacaoFinal(StatusDisciplina situacao) {
+        this.situacaoFinal = situacao;
     }
 
     public String getId() { return id; }
@@ -46,10 +57,14 @@ public class Matricula {
     public void setDisciplina(Disciplina disciplina) { this.disciplina = disciplina; }
     public PeriodoMatricula getPeriodo() { return periodo; }
     public void setPeriodo(PeriodoMatricula periodo) { this.periodo = periodo; }
+    public String getSemestre() { return semestre; }
+    public void setSemestre(String semestre) { this.semestre = semestre; }
     public TipoMatricula getTipo() { return tipo; }
     public void setTipo(TipoMatricula tipo) { this.tipo = tipo; }
     public StatusMatricula getStatus() { return status; }
     public void setStatus(StatusMatricula status) { this.status = status; }
+    public StatusDisciplina getSituacaoFinal() { return situacaoFinal; }
+    public void setSituacaoFinal(StatusDisciplina situacaoFinal) { this.situacaoFinal = situacaoFinal; }
     public LocalDateTime getDataMatricula() { return dataMatricula; }
     public void setDataMatricula(LocalDateTime dataMatricula) { this.dataMatricula = dataMatricula; }
 }

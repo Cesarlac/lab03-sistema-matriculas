@@ -25,7 +25,8 @@ public class Aluno extends Usuario {
      * respeitando o limite de 4 obrigatórias e 2 optativas.
      */
     public boolean podeMatricular(TipoMatricula tipo, long quantidadeAtualDoTipo) {
-        throw new UnsupportedOperationException("Não implementado");
+        long limite = tipo == TipoMatricula.OBRIGATORIA ? MAX_OBRIGATORIAS : MAX_OPTATIVAS;
+        return quantidadeAtualDoTipo < limite;
     }
 
     @Override

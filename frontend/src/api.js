@@ -1,0 +1,43 @@
+const CHAVE_SESSAO = 'sessao'
+
+export function lerSessao() {
+  const salva = localStorage.getItem(CHAVE_SESSAO)
+  return salva ? JSON.parse(salva) : null
+}
+
+export function salvarSessao(sessao) {
+  if (sessao) localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao))
+  else localStorage.removeItem(CHAVE_SESSAO)
+}
+
+/** Chama a API do back-end enviando o token JWT. Lança Error com a mensagem do servidor. */
+export async function api(caminho, { method = 'GET', body } = {}) {
+  const sessao = lerSessao()
+  const resposta = await fetch(`/api${caminho}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(sessao?.token ? { Authorization: `Bearer ${sessao.token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  })
+
+  if (resposta.status === 401 && caminho !== '/auth/login') {
+    salvarSessao(null)
+    window.location.href = '/login'
+    throw new Error('Sessão expirada. Faça login novamente.')
+  }
+
+  const texto = await resposta.text()
+  let dados = null
+  try {
+    dados = texto ? JSON.parse(texto) : null
+  } catch {
+    dados = { mensagem: texto }
+  }
+  if (!resposta.ok) {
+    const padrao = resposta.status === 403 ? 'Acesso não permitido para o seu perfil' : 'Erro ao comunicar com o servidor'
+    throw new Error(dados?.mensagem ?? padrao)
+  }
+  return dados
+}

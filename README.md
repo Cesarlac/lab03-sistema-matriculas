@@ -50,7 +50,9 @@
 - [Projeto Estrutural](#-projeto-estrutural)
   - [Diagrama de Classes](#diagrama-de-classes)
   - [Projeto Spring Boot](#projeto-spring-boot)
+  - [Rotas da API](#rotas-da-api)
 - [Autenticação](#-autenticação)
+- [Como executar](#️-como-executar)
 - [Tecnologias Utilizadas](#-tecnologias-utilizadas)
 - [Arquitetura](#-arquitetura)
   - [Exemplos de diagramas](#exemplos-de-diagramas)
@@ -111,16 +113,14 @@ O sistema informatiza o processo de matrículas de uma universidade:
 ---
 
 ## ✨ Funcionalidades Principais
-Liste as funcionalidades de forma clara e objetiva.
 
-- 🔐 **Autenticação Segura:** Login, Cadastro e Recuperação de Senha.
-- 📈 **Painel de Controle:** Visualização de dados em tempo real com gráficos.
-- ⚙️ **Gerenciamento de CRUD:** Criação, Leitura, Atualização e Deleção de recursos (e.g., Usuários, Itens, Posts).
-- 📊 **Relatórios Exportáveis:** Exportação de dados em PDF, CSV ou Excel.
-- 🌐 **Internacionalização (i18n):** Suporte a múltiplos idiomas.
-- 🧵 **Logs e Monitoramento:** Registro detalhado de atividades e análise de desempenho.
-- 🔄 **Integração com APIs Externas:** Conexão com serviços de terceiros (pagamentos, mapas, autenticação, etc.).
-- 📨 **Sistema de Notificações:** Envio de alertas por e-mail, push ou notificações internas.
+- 🔐 **Login obrigatório** para alunos, professores e secretaria (senha com BCrypt e token JWT), com telas e permissões por perfil.
+- 🏫 **Secretaria:** cadastro de cursos, disciplinas, professores e alunos; geração do currículo do semestre; abertura e encerramento do período de matrículas.
+- 📝 **Aluno:** matrícula em até **4 disciplinas obrigatórias** (1ª opção) e **2 optativas**, cancelamento durante o período e histórico por semestre.
+- 🚫 **Limite de 60 alunos:** ao atingir 60 matriculados, a disciplina fica **lotada** e as matrículas são encerradas.
+- ✅ **Encerramento do período:** disciplinas com **pelo menos 3 alunos** ficam **ativas**; as demais são **canceladas**.
+- 💳 **Sistema de cobranças:** notificado a cada matrícula ou cancelamento com as disciplinas do aluno no semestre (integração simulada).
+- 👨‍🏫 **Professor:** consulta dos alunos matriculados em cada uma das suas disciplinas, por semestre.
 
 ---
 
@@ -267,11 +267,11 @@ Liste as funcionalidades de forma clara e objetiva.
 ### Diagrama de Classes
 
 <p align="center">
-  <img src="docs/diagrama-de-classes/diagrama-de-classes-v2.png" alt="Diagrama de Classes - Sistema de Matrículas" width="100%"/>
+  <img src="docs/diagrama-de-classes/diagrama-de-classes-v3.png" alt="Diagrama de Classes - Sistema de Matrículas" width="100%"/>
 </p>
 
 > [!NOTE]
-> Versão atual: **v2** ([PlantUML](docs/diagrama-de-classes/diagrama-de-classes-v2.puml)).
+> Versão atual: **v3** ([PlantUML](docs/diagrama-de-classes/diagrama-de-classes-v3.puml)).
 
 **Histórico de versões do diagrama de classes:**
 
@@ -279,6 +279,7 @@ Liste as funcionalidades de forma clara e objetiva.
 |--------|------------|
 | [v1](docs/diagrama-de-classes/diagrama-de-classes-v1.png) | Modelo inicial: classes de domínio, enums e serviços com *stubs*. |
 | [v2](docs/diagrama-de-classes/diagrama-de-classes-v2.png) | Autenticação: `Usuario.autenticar` passa a receber o `PasswordEncoder` (BCrypt); `AutenticacaoService.login` retorna `LoginResponse` com o token; novos `TokenService`, `AutenticacaoController`, DTOs, `SecurityConfig` e `CargaInicialDeUsuarios`. |
+| [v3](docs/diagrama-de-classes/diagrama-de-classes-v3.png) | Protótipo: `Matricula` ganha `semestre` e `situacaoFinal` (resultado da disciplina no semestre, preservado no histórico) e `registrarSituacaoFinal`; `Curriculo.contemDisciplina`; serviços de cadastro (`CursoService`, `DisciplinaService`, `AlunoService`, `ProfessorService`) e controllers por perfil (`SecretariaController`, `AlunoController`, `ProfessorController`); `MatriculaService.cancelar` e `listarAlunosPorDisciplina` passam a receber o usuário logado. |
 
 ### Projeto Spring Boot
 
@@ -291,7 +292,25 @@ O back-end está em [`backend/`](backend/) (Java 25, Spring Boot 4.0.10, Maven, 
 | `repository` | Repositórios Spring Data MongoDB de cada coleção |
 | `service` | `AutenticacaoService`, `MatriculaService`, `PeriodoMatriculaService`, `CurriculoService`, serviços de cadastro e a interface `SistemaCobrancas` |
 
-Os métodos ainda lançam `UnsupportedOperationException("Não implementado")` e serão implementados nas próximas etapas.
+| `controller` | `AutenticacaoController`, `SecretariaController`, `AlunoController` e `ProfessorController` (API REST) |
+| `dto` | Objetos de entrada e saída da API (a senha nunca é devolvida) |
+
+As regras de negócio ficam nas classes de domínio (`Aluno.podeMatricular`, `Disciplina.possuiVagas`, `Disciplina.definirSituacaoFinal`, `PeriodoMatricula.estaAberto`) e são orquestradas pelos serviços.
+
+### Rotas da API
+
+Todas as rotas (exceto o login) exigem o header `Authorization: Bearer <token>`.
+
+| Perfil | Método e rota | Descrição |
+|--------|---------------|-----------|
+| Todos | `POST /api/auth/login` · `GET /api/auth/me` | Login e dados do usuário logado |
+| Secretaria | `GET/POST/PUT/DELETE /api/secretaria/{cursos|disciplinas|professores|alunos}` | Cadastros |
+| Secretaria | `GET/POST /api/secretaria/curriculos` · `DELETE /api/secretaria/curriculos/{id}` | Currículos do semestre |
+| Secretaria | `GET/POST /api/secretaria/periodos` · `GET /api/secretaria/periodos/{id}/disciplinas` | Períodos de matrícula |
+| Secretaria | `POST /api/secretaria/periodos/{id}/encerrar` | Encerra o período e define disciplinas ativas/canceladas |
+| Aluno | `GET /api/aluno/periodo` · `GET /api/aluno/disciplinas` | Período aberto e disciplinas oferecidas (com vagas) |
+| Aluno | `GET/POST /api/aluno/matriculas` · `DELETE /api/aluno/matriculas/{id}` | Minhas matrículas, matricular e cancelar |
+| Professor | `GET /api/professor/disciplinas` · `GET /api/professor/disciplinas/{id}/alunos` | Minhas disciplinas e alunos matriculados |
 
 ---
 
@@ -323,12 +342,30 @@ SENHA_INICIAL=<senha dos usuários iniciais>
 > [!TIP]
 > Se aparecer o erro `Failed looking up SRV record`, o DNS da rede não resolve endereços `mongodb+srv://`. Use a string no formato padrão (`mongodb://host1:27017,host2:27017,host3:27017/...?ssl=true&replicaSet=...&authSource=admin`), disponível no Atlas em *Connect → Drivers*, escolhendo uma versão antiga do driver.
 
-Para executar o back-end:
+## ▶️ Como executar
+
+Pré-requisitos: **JDK 25**, **Maven 3.9+**, **Node.js 20+** e o arquivo `backend/.env` configurado (seção anterior).
 
 ```bash
+# Terminal 1 – back-end (http://localhost:8080)
 cd backend
 mvn spring-boot:run
+
+# Terminal 2 – front-end (http://localhost:5173)
+cd frontend
+npm install
+npm run dev
 ```
+
+Acesse **http://localhost:5173** e entre com `secretaria`, `professor` ou `aluno` (senha definida em `SENHA_INICIAL`).
+
+**Roteiro de demonstração:**
+1. **Secretaria:** cadastre cursos, professores, alunos e disciplinas → gere o currículo do semestre → abra o período de matrículas.
+2. **Aluno:** matricule-se nas disciplinas (obrigatórias e optativas) e, se quiser, cancele alguma.
+3. **Professor:** veja os alunos matriculados nas suas disciplinas.
+4. **Secretaria:** encerre o período e veja quais disciplinas ficaram ativas (3 ou mais alunos) e quais foram canceladas.
+
+**Testes automatizados:** `cd backend && mvn test`
 
 ---
 

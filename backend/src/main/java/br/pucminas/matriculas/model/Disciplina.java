@@ -34,12 +34,12 @@ public class Disciplina {
 
     /** Indica se ainda há vagas (menos de 60 alunos matriculados). */
     public boolean possuiVagas(long quantidadeMatriculados) {
-        throw new UnsupportedOperationException("Não implementado");
+        return quantidadeMatriculados < MAX_ALUNOS;
     }
 
     /** Ao final do período: ATIVA se tiver pelo menos 3 alunos, senão CANCELADA. */
     public void definirSituacaoFinal(long quantidadeMatriculados) {
-        throw new UnsupportedOperationException("Não implementado");
+        this.status = quantidadeMatriculados >= MIN_ALUNOS ? StatusDisciplina.ATIVA : StatusDisciplina.CANCELADA;
     }
 
     public String getId() { return id; }
@@ -50,9 +50,10 @@ public class Disciplina {
     public void setNome(String nome) { this.nome = nome; }
     public int getCreditos() { return creditos; }
     public void setCreditos(int creditos) { this.creditos = creditos; }
-    public Curso getCurso() { return curso; }
+    /** Referências lazy vazias viram um proxy; aqui elas são tratadas como null. */
+    public Curso getCurso() { return curso == null || curso.getId() == null ? null : curso; }
     public void setCurso(Curso curso) { this.curso = curso; }
-    public Professor getProfessor() { return professor; }
+    public Professor getProfessor() { return professor == null || professor.getId() == null ? null : professor; }
     public void setProfessor(Professor professor) { this.professor = professor; }
     public StatusDisciplina getStatus() { return status; }
     public void setStatus(StatusDisciplina status) { this.status = status; }

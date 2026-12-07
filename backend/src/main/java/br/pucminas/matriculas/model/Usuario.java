@@ -1,6 +1,7 @@
 package br.pucminas.matriculas.model;
 
 import br.pucminas.matriculas.model.enums.Perfil;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -39,6 +40,7 @@ public abstract class Usuario {
     public void setNome(String nome) { this.nome = nome; }
     public String getLogin() { return login; }
     public void setLogin(String login) { this.login = login; }
+    @JsonIgnore
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
 }

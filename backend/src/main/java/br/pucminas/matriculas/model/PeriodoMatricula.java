@@ -28,11 +28,11 @@ public class PeriodoMatricula {
 
     /** Indica se o período está aberto no momento informado. */
     public boolean estaAberto(LocalDateTime momento) {
-        throw new UnsupportedOperationException("Não implementado");
+        return !encerrado && !momento.isBefore(dataInicio) && !momento.isAfter(dataFim);
     }
 
     public void encerrar() {
-        throw new UnsupportedOperationException("Não implementado");
+        this.encerrado = true;
     }
 
     public String getId() { return id; }
