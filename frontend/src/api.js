@@ -1,8 +1,19 @@
-const CHAVE_SESSAO = 'sessao'
+// Chave exclusiva: outros projetos rodando em localhost:5173 compartilham o mesmo localStorage.
+const CHAVE_SESSAO = 'sistema-matriculas:sessao'
+const PERFIS = ['SECRETARIA', 'PROFESSOR', 'ALUNO']
 
+/** Lê a sessão salva. Dados inválidos (corrompidos ou de outro sistema) são descartados. */
 export function lerSessao() {
-  const salva = localStorage.getItem(CHAVE_SESSAO)
-  return salva ? JSON.parse(salva) : null
+  try {
+    const sessao = JSON.parse(localStorage.getItem(CHAVE_SESSAO))
+    if (sessao && typeof sessao.token === 'string' && PERFIS.includes(sessao.perfil)) {
+      return sessao
+    }
+  } catch {
+    // valor que não é JSON: tratado como sem sessão
+  }
+  localStorage.removeItem(CHAVE_SESSAO)
+  return null
 }
 
 export function salvarSessao(sessao) {
