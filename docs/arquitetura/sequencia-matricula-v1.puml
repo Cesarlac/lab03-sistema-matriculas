@@ -1,0 +1,51 @@
+@startuml sequencia-matricula-v1
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #6D28D9
+title Fluxo de uma matrícula (v1)
+
+actor Aluno
+participant "React\n(Matriculas.jsx)" as UI
+participant "Spring Security\n(JWT)" as Sec
+participant "AlunoController" as Ctrl
+participant "MatriculaService" as Svc
+participant "Aluno / Disciplina /\nPeriodoMatricula\n(model)" as Model
+participant "MatriculaRepository" as Repo
+database "MongoDB Atlas" as DB
+participant "SistemaCobrancas" as Cob
+
+Aluno -> UI : clica em "Obrigatória" ou "Optativa"
+UI -> Sec : POST /api/aluno/matriculas\nAuthorization: Bearer <token>
+alt token ausente ou inválido
+  Sec --> UI : 401 (volta para o login)
+else perfil diferente de ALUNO
+  Sec --> UI : 403
+else token válido e perfil ALUNO
+  Sec -> Ctrl : requisição autenticada (ROLE_ALUNO)
+end
+Ctrl -> Svc : matricular(alunoId, disciplinaId, tipo)
+note right of Svc : método synchronized:\numa matrícula por vez
+Svc -> Model : período aberto? (PeriodoMatricula.estaAberto)
+Svc -> Model : disciplina no currículo? (Curriculo.contemDisciplina)
+Svc -> Repo : já matriculado? / quantas do mesmo tipo?
+Repo -> DB : consultas
+Svc -> Model : Aluno.podeMatricular(tipo, qtd)  — 4 obrigatórias / 2 optativas
+Svc -> Model : Disciplina.possuiVagas(matriculados)  — limite de 60
+alt alguma regra violada
+  Svc --> Ctrl : RegraDeNegocioException
+  Ctrl --> UI : 422 + mensagem
+  UI --> Aluno : mostra o aviso de erro
+else regras atendidas
+  Svc -> Repo : save(new Matricula(...))
+  Repo -> DB : insere em "matriculas"
+  opt chegou a 60 alunos
+    Svc -> Repo : disciplina.status = LOTADA
+  end
+  Svc -> Cob : notificarMatricula(aluno, semestre, matrículas ativas)
+  Svc --> Ctrl : Matricula
+  Ctrl --> UI : 201 + MatriculaResponse
+  UI --> Aluno : "Matrícula realizada. O sistema de cobranças foi notificado."
+end
+@enduml

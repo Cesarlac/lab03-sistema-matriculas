@@ -1,0 +1,63 @@
+@startuml arquitetura-v1
+skinparam componentStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam rectangle {
+  BorderColor #555555
+  RoundCorner 12
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #6D28D9
+}
+skinparam database {
+  BackgroundColor #E8F5E9
+  BorderColor #2E7D32
+}
+title Arquitetura do Sistema de Matrículas (v1)
+
+actor "Aluno / Professor /\nSecretaria" as Usuario
+
+rectangle "Front-end — React 19 + Vite (navegador)" as FE #F3EFFE {
+  component "Páginas por perfil\n(pages/secretaria, aluno, professor)" as Paginas
+  component "Página inicial e telas de acesso\n(Inicio, Login, RecuperarSenha)" as Publicas
+  component "AuthContext\n(sessão: token JWT no localStorage)" as Auth
+  component "api.js\n(fetch + Authorization: Bearer)" as Api
+  Publicas --> Auth
+  Paginas --> Auth
+  Paginas --> Api
+  Auth --> Api
+}
+
+rectangle "Back-end — Spring Boot 4 (Java 25)" as BE #FFF8E1 {
+  component "Spring Security\n(SecurityConfig: valida o JWT,\nperfil → ROLE_SECRETARIA / ALUNO / PROFESSOR)" as Sec
+  component "controller\n(AutenticacaoController, SecretariaController,\nAlunoController, ProfessorController)" as Ctrl
+  component "dto\n(Requests e Responses — a senha nunca sai)" as Dto
+  component "service\n(MatriculaService, PeriodoMatriculaService,\nCurriculoService, AutenticacaoService, TokenService,\nserviços de cadastro)" as Svc
+  component "model\n(Aluno, Professor, Secretaria, Disciplina,\nCurriculo, PeriodoMatricula, Matricula)\nregras de negócio do domínio" as Model
+  component "repository\n(Spring Data MongoDB)" as Repo
+  component "SistemaCobrancas\n(interface)" as Cob
+  component "SistemaCobrancasSimulado\n(registra no log)" as CobSim
+  component "exception\n(TratadorDeErros → 401 / 404 / 422)" as Exc
+
+  Sec --> Ctrl
+  Ctrl ..> Dto
+  Ctrl --> Svc
+  Svc --> Model
+  Svc --> Repo
+  Svc --> Cob
+  CobSim ..|> Cob
+  Ctrl ..> Exc
+}
+
+database "MongoDB Atlas\n(usuarios, cursos, disciplinas, curriculos,\nperiodos_matricula, matriculas)" as Mongo
+rectangle "Sistema de Cobranças\n(externo)" as Externo #EEEEEE
+
+Usuario --> FE : usa o navegador
+Api --> Sec : HTTP/JSON  /api/**\n(proxy do Vite em desenvolvimento)
+Repo --> Mongo : driver MongoDB
+CobSim ..> Externo : notificação\n(simulada)
+@enduml
